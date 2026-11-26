@@ -83,17 +83,16 @@ Edita los archivos necesarios respetando la estructura del proyecto:
 personal_management/
 ├── BACKEND/        → Cambios en la API
 ├── FRONTEND/       → Cambios en la interfaz
-├── js_clases/      → Cambios en el modelo de dominio
-└── DB_parametrization/  → Cambios en la BD
+└── parametrization/ → Script de la BD y clases de referencia
 ```
 
 ### Paso 2: Verificar tu código
 
 ```bash
-# Backend: verificar sintaxis
+# Backend: verificar sintaxis y ejecutar las pruebas
 cd BACKEND
-node -c server.js
-find src -name "*.js" -exec node -c {} \;
+find src tests -name "*.js" -exec node -c {} \;
+npm test
 
 # Frontend: verificar sintaxis
 cd ../FRONTEND
@@ -140,23 +139,24 @@ git push origin feature/nombre-descriptivo
 #### Estilo de Código
 
 ```javascript
-// ✅ BUENO: Nombres descriptivos, funciones pequeñas
-async function crearUsuario(datos) {
-  const errores = validarUsuario(datos);
-  if (errores.length > 0) {
-    throw crearError('Datos inválidos', 400);
+// ✅ BUENO: método de un service. Crea el objeto del modelo (sus setters validan)
+// y ejecuta la consulta leyendo sus getters
+async crear(datos) {
+  try {
+    const redSocial = new RedSocial(null, datos.nombre, datos.url);
+    redSocial.validarDatos();
+    const [resultado] = await pool.execute(SQL.insertar, [redSocial.nombre, redSocial.url]);
+    redSocial.id = resultado.insertId;
+    return await this.#buscar(redSocial);
+  } catch (error) {
+    registrarError('RedSocialService.crear', error);
+    throw error;
   }
-  const usuario = new Usuario(null, datos.primerNombre, datos.segundoNombre, datos.primerApellido,
-    datos.segundoApellido, datos.fechaNacimiento, null, datos.ciudadDomicilio, 1);
-  usuario.edad = calcularEdad(usuario.fechaNacimiento);
-  usuario.id = await insertar(usuario); // el SQL lee los atributos con los getters
-  return obtenerDetalle(usuario.id);
 }
 
-// ❌ MALO: Nombres cortos, lógica compleja
+// ❌ MALO: nombres cortos y datos externos directo a la base de datos
 async function create(d) {
-  const u = new Usuario(d);
-  return db.insert('USUARIO', u);
+  return db.query(`INSERT INTO RED_SOCIAL VALUES ('${d.nombre}')`);
 }
 ```
 
@@ -165,23 +165,23 @@ async function create(d) {
 ```javascript
 // Comenta el "por qué", no el "qué"
 // ✅ BUENO
-// Recalculamos la edad a partir de fechaNacimiento para mantener consistencia
-// y no depender de lo que envíe el cliente
-const edad = calcularEdad(datos.fechaNacimiento);
+// El texto aaaa-mm-dd se lee como fecha de calendario: en UTC quedaría un día antes
+const edad = usuario.calcularEdad();
 
 // ❌ MALO
 // Calcula la edad
-const edad = calcularEdad(datos.fechaNacimiento);
+const edad = usuario.calcularEdad();
 ```
 
 #### Estructura de carpetas
 
 ```
 BACKEND/src/
-├── config/        # Configuración centralizada
-├── models/        # Clases de dominio (Usuario, Telefono, ...)
-├── services/      # Lógica de negocio y persistencia (SQL)
-├── controllers/   # Manejadores HTTP
+├── index.js       # Punto de entrada (arranca el servidor)
+├── config/        # app.js (Express), base de datos y entorno
+├── models/        # Clases de dominio con validación en los setters
+├── services/      # Clases: lógica de negocio y persistencia (SQL)
+├── controllers/   # Funciones async que instancian los services
 ├── routes/        # Definición de endpoints
 ├── middleware/    # CORS, validación, errores
 └── utils/         # Funciones auxiliares

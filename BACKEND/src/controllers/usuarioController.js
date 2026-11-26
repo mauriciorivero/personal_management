@@ -1,6 +1,11 @@
 // Controlador de Usuario: interpreta la peticion HTTP, delega en el service
 // y arma la respuesta. No contiene logica de negocio ni SQL.
-const usuarioService = require('../services/usuarioService');
+const UsuarioService = require('../services/usuarioService');
+const TelefonoService = require('../services/telefonoService');
+const PerfilSocialService = require('../services/perfilSocialService');
+
+// UsuarioService recibe los services que necesita para armar el detalle de un usuario
+const usuarioService = new UsuarioService(new TelefonoService(), new PerfilSocialService());
 
 // GET /api/usuarios -> lista los usuarios activos (vista resumen, sin relaciones)
 async function listar(req, res, next) {

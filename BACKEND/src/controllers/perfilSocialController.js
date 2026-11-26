@@ -1,5 +1,7 @@
 // Controlador de PerfilSocial (relacion Usuario <-> RedSocial).
-const perfilSocialService = require('../services/perfilSocialService');
+const PerfilSocialService = require('../services/perfilSocialService');
+
+const perfilSocialService = new PerfilSocialService();
 
 // GET /api/perfiles-sociales -> lista todos los perfiles sociales
 async function listar(req, res, next) {

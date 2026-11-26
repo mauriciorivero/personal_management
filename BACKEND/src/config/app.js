@@ -1,10 +1,10 @@
 // Configuracion principal de la aplicacion Express: middlewares globales,
-// montaje de rutas y manejo de errores. No inicia el servidor (ver server.js).
+// montaje de rutas y manejo de errores. No inicia el servidor (ver src/index.js).
 const express = require('express');
 const cors = require('cors');
-const environment = require('./config/environment');
-const rutas = require('./routes');
-const errorHandler = require('./middleware/errorHandler');
+const environment = require('./environment');
+const rutas = require('../routes');
+const errorHandler = require('../middleware/errorHandler');
 
 const app = express();
 

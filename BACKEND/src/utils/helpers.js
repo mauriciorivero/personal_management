@@ -1,24 +1,5 @@
 // Funciones auxiliares reutilizables en distintas capas de la aplicacion.
 
-// Calcula la edad (en anios cumplidos) a partir de una fecha de nacimiento.
-// Se usa para que el backend siempre guarde una edad consistente con la fecha,
-// sin depender de que el cliente la calcule y la envie correctamente.
-function calcularEdad(fechaNacimiento) {
-  const nacimiento = new Date(fechaNacimiento);
-  const hoy = new Date();
-
-  let edad = hoy.getFullYear() - nacimiento.getFullYear();
-  const noHaCumplidoAnioAun =
-    hoy.getMonth() < nacimiento.getMonth() ||
-    (hoy.getMonth() === nacimiento.getMonth() && hoy.getDate() < nacimiento.getDate());
-
-  if (noHaCumplidoAnioAun) {
-    edad -= 1;
-  }
-
-  return edad;
-}
-
 // Las clases de dominio pueden guardar una relacion (ej: Telefono.usuario,
 // PerfilSocial.redSocial) como objeto completo o solo como su id. Esta funcion
 // devuelve siempre el id, para usarlo como parametro SQL.
@@ -43,4 +24,10 @@ function crearError(mensaje, statusCode = 500) {
   return error;
 }
 
-module.exports = { calcularEdad, idDeReferencia, respuestaError, crearError };
+// Deja en consola en que operacion fallo un service. No modifica el error: quien lo
+// llama lo relanza y el errorHandler decide la respuesta HTTP.
+function registrarError(origen, error) {
+  console.error(`[${origen}] ${error.message}`);
+}
+
+module.exports = { idDeReferencia, respuestaError, crearError, registrarError };

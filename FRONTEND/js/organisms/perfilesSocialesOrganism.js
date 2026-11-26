@@ -14,14 +14,18 @@ const PerfilesSocialesOrganism = (function () {
     const usuarios = typeof UsuariosOrganism !== 'undefined' ? UsuariosOrganism.obtenerListaUsuarios() : [];
     const redesSociales = typeof RedesSocialesOrganism !== 'undefined' ? RedesSocialesOrganism.obtenerListaRedesSociales() : [];
 
-    const valorUsuarioActual = selectUsuario.value;
+    const usuarioAnterior = selectUsuario.options[selectUsuario.selectedIndex];
     const valorRedSocialActual = selectRedSocial.value;
 
     selectUsuario.innerHTML = usuarios.map(u => `<option value="${u.id}">${escaparHtml(u.nombreCompleto)}</option>`).join('');
     selectRedSocial.innerHTML = redesSociales.map(r => `<option value="${r.id}">${escaparHtml(r.nombre)}</option>`).join('');
 
-    if (valorUsuarioActual) selectUsuario.value = valorUsuarioActual;
     if (valorRedSocialActual) selectRedSocial.value = valorRedSocialActual;
+    if (!usuarioAnterior) return;
+
+    // En edicion el usuario se conserva aunque ya no este en la lista (desactivado)
+    if (editando) seleccionarOpcion(selectUsuario, usuarioAnterior.value, usuarioAnterior.textContent);
+    else selectUsuario.value = usuarioAnterior.value;
   }
 
   async function cargar() {
@@ -76,11 +80,12 @@ const PerfilesSocialesOrganism = (function () {
     $('#perfil-btn-guardar').textContent = 'Crear Perfil Social';
     $('#perfil-btn-cancelar').hidden = true;
     $('.entity-form__title', $('#form-perfil-social')).textContent = 'Nuevo Perfil Social';
+    refrescarSelects(); // quita la opcion de un usuario desactivado, si se habia agregado
   }
 
   // En edicion, los selects quedan fijos (son parte de la llave primaria compuesta)
   function cargarEnFormulario(perfil) {
-    $('#perfil-usuario').value = perfil.usuarioId;
+    seleccionarOpcion($('#perfil-usuario'), perfil.usuarioId, perfil.usuario || `Usuario #${perfil.usuarioId}`);
     $('#perfil-red-social').value = perfil.redSocialId;
     $('#perfil-url').value = perfil.urlPerfil || '';
     $('#perfil-usuario').disabled = true;

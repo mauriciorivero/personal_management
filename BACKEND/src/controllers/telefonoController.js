@@ -1,5 +1,7 @@
 // Controlador de Telefono.
-const telefonoService = require('../services/telefonoService');
+const TelefonoService = require('../services/telefonoService');
+
+const telefonoService = new TelefonoService();
 
 // GET /api/telefonos -> lista todos los telefonos
 async function listar(req, res, next) {

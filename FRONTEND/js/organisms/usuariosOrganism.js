@@ -80,6 +80,12 @@ const UsuariosOrganism = (function () {
     $('.entity-form__title', $('#form-usuario')).textContent = 'Editar Usuario';
   }
 
+  // Otros modulos dependen de la lista de usuarios (selects de Telefonos y Perfiles Sociales)
+  function refrescarModulosDependientes() {
+    if (typeof TelefonosOrganism !== 'undefined') TelefonosOrganism.refrescarSelectUsuarios();
+    if (typeof PerfilesSocialesOrganism !== 'undefined') PerfilesSocialesOrganism.refrescarSelects();
+  }
+
   // Maneja el envio del formulario: crea o actualiza segun si hay un id cargado
   async function manejarEnvioFormulario(evento) {
     evento.preventDefault();
@@ -97,10 +103,7 @@ const UsuariosOrganism = (function () {
 
       limpiarFormulario();
       await cargar();
-
-      // Otros modulos dependen de la lista de usuarios (selects de Telefonos y Perfiles Sociales)
-      if (typeof TelefonosOrganism !== 'undefined') TelefonosOrganism.refrescarSelectUsuarios();
-      if (typeof PerfilesSocialesOrganism !== 'undefined') PerfilesSocialesOrganism.refrescarSelects();
+      refrescarModulosDependientes();
     } catch (error) {
       mostrarNotificacion(error.message, 'error');
     }
@@ -129,6 +132,7 @@ const UsuariosOrganism = (function () {
         await UsuariosApi.eliminar(id);
         mostrarNotificacion('Usuario desactivado correctamente');
         await cargar();
+        refrescarModulosDependientes();
       } catch (error) {
         mostrarNotificacion(error.message, 'error');
       }

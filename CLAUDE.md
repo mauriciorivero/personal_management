@@ -2,286 +2,121 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+## Overview
 
-**Personal Management System**: A full-stack application for managing user profiles, contact information, and social media profiles. Built with Node.js/Express backend, MySQL database, and vanilla JavaScript frontend.
+Course project: CRUD for users (`Usuario`), their phones (`Telefono`), a social network catalog (`RedSocial`) and each user's profiles on those networks (`PerfilSocial`, N:M). Express 4 + mysql2 API in `BACKEND/`, vanilla HTML/CSS/JS in `FRONTEND/`. Requires Node 18+ and MySQL 8+.
 
-### Key Domain Entities
-- **Usuario**: User profile with name, birthdate, age, location, and status
-- **Telefono**: Phone numbers linked to users (multiple per user)
-- **RedSocial**: Social network definitions (static reference data)
-- **PerfilSocial**: User's social media profiles (junction table linking usuarios to social networks)
+Identifiers, comments, UI strings, API paths and JSON keys are in Spanish; keep new code the same. Backend comments are written without accents.
 
-The domain model is implemented using JavaScript ES6 classes with private fields in `js_clases/` directory. These classes should be used as the foundation for backend services and API contracts.
+## Commands
 
-## Architecture
+Database setup, from the repo root:
 
-### Structure
-```
-personal_management/
-├── js_clases/              # Domain model classes (read-only)
-│   ├── Usuario.js
-│   ├── Telefono.js
-│   ├── RedSocial.js
-│   ├── PerfilSocial.js
-│   └── index.js           # Re-exports all classes
-├── DB_parametrization/    # Database schema
-│   └── DB_relational_model.sql
-├── BACKEND/               # Express.js server (to be built)
-├── FRONTEND/              # Vanilla JS UI (to be built)
-└── notas_implementacion.md
-```
-
-### Backend Structure (Expected)
-Must follow this structure inside `BACKEND/`:
-```
-src/
-├── controllers/          # Route handlers
-│   ├── userController.js
-│   ├── phoneController.js
-│   ├── socialNetworkController.js
-│   └── socialProfileController.js
-├── routes/              # Express route definitions
-│   ├── userRoutes.js
-│   ├── phoneRoutes.js
-│   ├── socialNetworkRoutes.js
-│   ├── socialProfileRoutes.js
-│   └── index.js         # Aggregates all routes
-├── models/              # Domain classes only (Usuario, Telefono, RedSocial, PerfilSocial)
-├── middleware/          # Custom middleware
-│   ├── errorHandler.js
-│   └── cors.js          # CORS configuration
-├── services/            # Business logic + persistence (SQL) over the models
-├── config/              # Configuration
-│   ├── database.js      # MySQL connection
-│   └── environment.js
-├── utils/               # Utilities & validators
-└── app.js               # Express app setup
-├── server.js            # Entry point
-├── package.json
-└── .env                 # Database credentials
-```
-
-### Database Configuration
-```
-HOST: localhost
-DB: personal_management
-USER: personal_manager
-PASSWORD: person_123456*
-PORT: 3306
-```
-
-## Common Development Tasks
-
-### Database Setup
 ```bash
-# 1. Create database and user
-mysql -u root -p < DB_parametrization/DB_relational_model.sql
+mysql -u root -p < parametrization/db_relational_model/DB_relational_model.sql
+```
 
-# 2. Create user with privileges (in MySQL):
-CREATE USER 'personal_manager'@'localhost' IDENTIFIED BY 'person_123456*';
+Then, as root in MySQL (password: `DB_PASSWORD` in `BACKEND/.env.example`):
+
+```sql
+CREATE USER IF NOT EXISTS 'personal_manager'@'localhost' IDENTIFIED BY '<DB_PASSWORD>';
 GRANT ALL PRIVILEGES ON personal_management.* TO 'personal_manager'@'localhost';
-FLUSH PRIVILEGES;
 ```
 
-### Backend Initialization & Running
+The script uses `CREATE TABLE IF NOT EXISTS`, so re-running it does not apply column changes to existing tables.
+
+Backend (API on http://localhost:3000), from `BACKEND/`:
+
 ```bash
-cd BACKEND
-
-# Install dependencies
 npm install
-
-# Install required packages (if not in package.json)
-npm install express mysql2 cors dotenv
-
-# Create .env file with database credentials
-# See BACKEND/src/config/environment.js for required variables
-
-# Run development server
-npm start
-
-# The backend API will typically run on http://localhost:3000
+cp -n .env.example .env   # only creates .env if missing
+npm start                 # node src/index.js; or: npm run dev (nodemon)
 ```
 
-### Frontend Running
+The server starts even when MySQL is unreachable; check the console for `Conexion a MySQL exitosa`. `.env` is read from the working directory, so run from `BACKEND/`.
+
+Frontend (http://localhost:8000):
+
 ```bash
 cd FRONTEND
-
-# No build step needed for vanilla JS
-# Serve using a simple HTTP server (Python, Node, etc.)
 python3 -m http.server 8000
-# or
-npx http-server -p 8000
-
-# Access at http://localhost:8000
 ```
 
-### Database Query & Testing
+Tests, from `BACKEND/` (`node:test`; there is no linter or build step):
+
 ```bash
-# Connect to database
-mysql -u personal_manager -p personal_management
-
-# Test connection
-SELECT * FROM USUARIO LIMIT 1;
-SELECT * FROM TELEFONO LIMIT 1;
+npm test
+node --test tests/models.test.js                                      # one file
+node --test --test-name-pattern="29 de febrero" tests/models.test.js  # one test
 ```
 
-## Frontend Requirements
+`models.test.js` and `services.test.js` need no database (the latter stubs `pool.execute`). `api.test.js` starts a private, temporary `mysqld` loaded with the schema script and never touches the development database; set `MYSQLD_PATH` if `mysqld` is not found. The frontend has no automated tests, so check it in a browser.
 
-### Technology Stack
-- **HTML5/CSS3**: Vanilla (no frameworks)
-- **JavaScript**: Vanilla ES6+ (async/fetch, no jQuery)
-- **Design System**: Vercel design system
-- **Component Methodology**: Atomic Design (atoms, molecules, organisms)
+## Backend architecture
 
-### Key Features
-1. **Single Page Layout**: All modules accessible via tab navigation
-2. **Tab Navigation**: Header with tabs for:
-   - Usuarios
-   - Telefonos
-   - Redes Sociales
-   - Perfiles Sociales
-3. **Per-Module Features**: Each tab must provide:
-   - Form to create new entity
-   - Form to edit existing entity
-   - List/table of existing entities
-4. **CORS Compliance**: Must communicate with backend via fetch API
-5. **Async Operations**: All API calls use async/await with fetch
+`src/index.js` starts the server with the Express app built in `src/config/app.js`.
 
-### Component Naming (Atomic Design)
-- **Atoms**: Basic inputs, buttons, labels, text fields
-- **Molecules**: Input groups, form sections, search bars
-- **Organisms**: Forms, tables, navigation headers
+Request flow: `routes/` → `validarCon(validator)` → `controllers/` → service instance → model object → `pool.execute` → model object → controller responds with `.toJSON()`.
 
-## Key Decisions & Constraints
+### Layer rules
 
-### Domain Model Pattern
-The `js_clases/` classes use **private fields** (`#fieldName`) for encapsulation. This is intentional for data integrity. When implementing the backend:
-1. Create the domain objects in services/business logic
-2. Use `.toJSON()` methods for API responses (see Usuario.js example)
-3. The `Usuario` class has helper methods like `getNombreCompleto()` and `obtenerTelefonosActivos()` — use these in service logic
+- `models/` holds only the four domain classes: no SQL, no DAO files. All value validation lives in their setters.
+- `services/` are classes that own business logic and persistence. Every CRUD method first builds a model object from its input, then runs the query reading that object through getters. Never pass raw request values to SQL.
+- Each service keeps its SQL as static strings in a frozen `SQL` constant, run with `pool.execute` (prepared statements). Never use `pool.query` or interpolate values.
+- Services map rows to model instances and return those, never raw rows.
+- Every public service method has a `try/catch` that calls `registrarError('Clase.metodo', error)` and rethrows the same error. Inside the `try`, use `return await`, or rejections skip the `catch`.
+- `controllers/` are modules of plain `async` functions (no classes). Each instantiates its service once at module level (`UsuarioService` receives a `TelefonoService` and a `PerfilSocialService`), and every handler has a `try/catch` ending in `next(error)`.
 
-### CORS Setup
-The backend must enable CORS middleware to allow frontend requests from `localhost`. Example:
-```javascript
-const cors = require('cors');
-app.use(cors({
-  origin: 'http://localhost:8000',
-  credentials: true
-}));
-```
+### Models
 
-### API Response Format
-All API responses should use the domain model's `.toJSON()` method for consistency. Example for Usuario:
-```json
-{
-  "id": 1,
-  "primerNombre": "John",
-  "segundoNombre": null,
-  "primerApellido": "Doe",
-  "segundoApellido": null,
-  "fechaNacimiento": "1990-01-15",
-  "edad": 34,
-  "ciudadDomicilio": "Bogotá",
-  "estado": 1,
-  "telefonos": [...],
-  "perfilesSociales": [...]
-}
-```
+- Private fields with getters/setters. A setter either stores a valid value or throws a 400, using the helpers in `utils/sanitizers.js`.
+- Constructors are positional and skip `null`/`undefined` arguments, so an object can hold just an id for lookups. Call `validarIdentificador()`, `validarDatos()` or `validarUsuario()` before using it in a query.
+- Rows read from MySQL go through the same setters: a row that breaks a rule makes the read fail.
+- `Usuario.edad` is read-only, computed by `calcularEdad()` from `fechaNacimiento`. It is written to the `edad` column on create and update but never read back.
+- Relation attributes (`Telefono.usuario`, `PerfilSocial.usuario` and `.redSocial`) hold either an id or a model instance; use `idDeReferencia()` when you need the id.
+- Getters return copies of arrays and dates. `toJSON()` is the API contract.
 
-## Frontend Development Notes
+`parametrization/js_clases/` contains the original reference classes. Nothing imports them and `BACKEND/src/models/` has since diverged; edit the latter.
 
-### Fetch Pattern
-Use async/await for all API calls. Example:
-```javascript
-async function fetchUsers() {
-  try {
-    const response = await fetch('http://localhost:3000/api/users');
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error fetching users:', error);
-  }
-}
-```
+### Validation and errors
 
-### DOM Structure Pattern
-- Use semantic HTML5 elements
-- Classes follow kebab-case naming (e.g., `user-form`, `phone-list-item`)
-- IDs are reserved for unique interactive elements
+Required fields are also checked by `utils/validators.js` in route middleware, which responds `400 {error, detalles}`. Adding a field touches the schema, the model setter, that validator, the service (SQL and row mapper), and the form and organism in the frontend.
 
-### Styling
-- Use Vercel's design system tokens (colors, spacing, typography)
-- Maintain consistent spacing and layout using CSS Grid/Flexbox
-- Support both light and dark modes where applicable
+Services throw `crearError(message, status)`. `middleware/errorHandler.js` also maps MySQL errors (missing foreign key → 400, referenced row → 409, duplicate key → 409), and services rely on that instead of pre-checking. Error bodies are `{error}` or `{error, detalles}`.
 
-## Backend Development Notes
+## API behavior
 
-### Service Layer Pattern
-Business logic belongs in `services/`, not controllers. Controllers should only:
-1. Parse request data
-2. Call service methods
-3. Format responses
+Resources under `/api`: `usuarios`, `telefonos`, `redes-sociales`, `perfiles-sociales`. See `README.md` for the endpoint reference and `src/routes/` for the source of truth.
 
-Example:
-```javascript
-// In controllers/userController.js
-const userService = require('../services/userService');
+- Only `usuarios` has a get-by-id route.
+- A social profile is addressed by its composite key `/perfiles-sociales/:redSocialId/:usuarioId`; `PUT` changes only `urlPerfil`.
+- `GET /usuarios` lists active users with `telefonos` and `perfilesSociales` left empty (not loaded). `GET /usuarios/:id`, `POST` and `PUT` return them populated.
+- Deleting a user is logical (`estado = 0`) and no endpoint reactivates one; get-by-id still returns it. All other deletes are physical.
+- `PUT` replaces the whole record: omitted optional fields become `null`, and an omitted phone `activo` becomes `1`. A phone's owner never changes.
+- Client values for `edad` and `estado` are ignored.
+- A `fechaNacimiento` later than today is rejected with 400 by the `Usuario` setter. Because reads use the same setter, a future date stored directly in the database makes user reads fail.
+- `fechaNacimiento` is a `DATETIME` and mysql2 has no `dateStrings` option, so responses carry a full ISO timestamp, not `yyyy-mm-dd`.
+- Every text column is `VARCHAR(45)`, URLs included. `MAX_VARCHAR` in `sanitizers.js` mirrors this.
 
-exports.createUser = async (req, res) => {
-  try {
-    const usuario = await userService.createUsuario(req.body);
-    res.json(usuario.toJSON());
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-```
+CORS is configured inline in `src/config/app.js` from `CORS_ORIGIN` (comma-separated). `.env.example` lists only `http://localhost:8000`, so with it the frontend fails when opened through `127.0.0.1`.
 
-### Database Access Pattern
-`models/` holds only the domain classes (no SQL). Services run all database queries and must never store raw request data. Required flow: sanitize every external value with `utils/sanitizers.js` (types, lengths, ranges; throws 400), build the object with its constructor (or update a loaded one through its setters), apply business rules on it, and read its attributes through getters to build the SQL parameters. Keep each service's SQL as static strings in its `SQL` constant and run it with `pool.execute` (prepared statements), never `pool.query` and never string-interpolating values. Services return domain objects.
+## Frontend architecture
 
-### Error Handling
-Implement consistent error responses:
-```javascript
-{
-  "error": "Error message",
-  "status": 400,
-  "timestamp": "2026-09-17T..."
-}
-```
+- No modules or bundler: files declare globals and `index.html` loads them in dependency order (config → utils → molecules → api → organisms → main). Register new scripts there.
+- `js/api/*Api.js` wrap `fetch` and throw the backend's message. `js/organisms/*Organism.js` is one IIFE per tab, holding that tab's list state. The API base URL is in `js/config.js`.
+- The phone and profile tabs build their selects from lists held by the user and network organisms. `main.js` initializes those two first, and mutations must call the dependents' `refrescarSelect*()` explicitly.
+- The user list holds only active users, but their phones and profiles remain. Edit forms lock the owner and use `seleccionarOpcion()` so a deactivated owner stays selected.
+- `mejorarSelectBuscable()` overlays a searchable combobox on a `<select>`. The select stays the source of truth: keep reading and writing its `value` and `disabled`.
+- Pass backend data through `escaparHtml()` before putting it in `innerHTML`.
 
-## API Endpoints Reference
+## UI constraints
 
-The following endpoints must be implemented:
+From the assignment (`notas_implementacion.md`): vanilla only, Vercel design system, Atomic Design (atoms, molecules, organisms), a single screen with header tabs where each module can create, edit and list, and `async`/`fetch` calls.
 
-### Users (USUARIO)
-- `GET /api/users` — List all users
-- `POST /api/users` — Create user
-- `GET /api/users/:id` — Get user by ID
-- `PUT /api/users/:id` — Update user
-- `DELETE /api/users/:id` — Delete user
+Use the variables in `css/tokens.css` (which also defines dark mode) instead of literal values. Classes are kebab-case BEM (`entity-form__title`, `btn--primary`, `is-active`).
 
-### Phones (TELEFONO)
-- `GET /api/phones` — List all phones
-- `GET /api/phones/user/:userId` — Get phones for user
-- `POST /api/phones` — Create phone
-- `PUT /api/phones/:id` — Update phone
-- `DELETE /api/phones/:id` — Delete phone
+## Docs and commits
 
-### Social Networks (RED_SOCIAL)
-- `GET /api/social-networks` — List all networks
-- `POST /api/social-networks` — Create network
-- `PUT /api/social-networks/:id` — Update network
-- `DELETE /api/social-networks/:id` — Delete network
+`README.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, `QUICKSTART.md` and `PROJECT_STATUS.md` are in Spanish. The database user is `personal_manager` (`notas_implementacion.md` also shows `personal_management`, which is the database name).
 
-### Social Profiles (PERFIL_SOCIAL)
-- `GET /api/social-profiles` — List all profiles
-- `GET /api/social-profiles/user/:userId` — Get profiles for user
-- `POST /api/social-profiles` — Create profile
-- `PUT /api/social-profiles/:id` — Update profile
-- `DELETE /api/social-profiles/:id` — Delete profile
-
-## Memory Reference
-
-See [Personal Management System Overview](project_overview.md) in session memory for additional context.
+Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, ...).

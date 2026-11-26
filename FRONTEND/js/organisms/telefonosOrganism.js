@@ -5,14 +5,18 @@ const TelefonosOrganism = (function () {
   // Llena el <select> de usuarios usando la lista ya cargada por UsuariosOrganism
   function refrescarSelectUsuarios() {
     const select = $('#telefono-usuario');
-    const valorActual = select.value;
+    const anterior = select.options[select.selectedIndex];
     const usuarios = typeof UsuariosOrganism !== 'undefined' ? UsuariosOrganism.obtenerListaUsuarios() : [];
 
     select.innerHTML = usuarios
       .map(u => `<option value="${u.id}">${escaparHtml(u.nombreCompleto)}</option>`)
       .join('');
 
-    if (valorActual) select.value = valorActual;
+    if (!anterior) return;
+
+    // En edicion el dueno se conserva aunque ya no este en la lista
+    if ($('#telefono-id').value) seleccionarOpcion(select, anterior.value, anterior.textContent);
+    else select.value = anterior.value;
   }
 
   // Busca el nombre de un usuario por id dentro de la lista cargada (para mostrar en la tabla)
@@ -74,11 +78,15 @@ const TelefonosOrganism = (function () {
     $('#telefono-btn-guardar').textContent = 'Crear Teléfono';
     $('#telefono-btn-cancelar').hidden = true;
     $('.entity-form__title', $('#form-telefono')).textContent = 'Nuevo Teléfono';
+    $('#telefono-usuario').disabled = false;
+    refrescarSelectUsuarios(); // quita la opcion de un usuario desactivado, si se habia agregado
   }
 
+  // En edicion el dueno queda fijo: el backend no permite cambiarlo
   function cargarEnFormulario(telefono) {
     $('#telefono-id').value = telefono.id;
-    $('#telefono-usuario').value = telefono.usuarioId;
+    seleccionarOpcion($('#telefono-usuario'), telefono.usuarioId, nombreUsuario(telefono.usuarioId));
+    $('#telefono-usuario').disabled = true;
     $('#telefono-numero').value = telefono.numeroTelefono;
     $('#telefono-tipo').value = telefono.tipoTelefono;
     $('#telefono-activo').checked = telefono.activo === 1;

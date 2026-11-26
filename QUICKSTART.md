@@ -52,7 +52,7 @@ EXIT;
 
 Si falta alguna tabla, ejecuta:
 ```bash
-mysql -u root -p < DB_parametrization/DB_relational_model.sql
+mysql -u root -p < parametrization/db_relational_model/DB_relational_model.sql
 ```
 
 ---

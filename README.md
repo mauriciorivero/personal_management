@@ -15,7 +15,7 @@ Construido con **Node.js/Express** (backend), **MySQL** (base de datos) y **Java
 4. [Instalación y Configuración](#instalación-y-configuración)
 5. [Comandos para Iniciar la Aplicación](#comandos-para-iniciar-la-aplicación)
 6. [Detener los Servidores](#detener-los-servidores)
-7. [Estructura del Proyecto](#estructura-del-proyecto)
+7. [Estructura del Proyecto](#estructura-del-proyecto) · [Pruebas](#-pruebas-automatizadas)
 8. [Modelo de Datos](#modelo-de-datos)
 9. [API REST - Endpoints Disponibles](#api-rest---endpoints-disponibles)
 10. [Cómo Usar la Aplicación](#cómo-usar-la-aplicación)
@@ -144,13 +144,13 @@ Esta aplicación permite a los usuarios:
    {"primerNombre": "Juan", ...}          {"primerNombre": "Juan", ...}
         ↓                                           ↓
    ┌──────────────────────────────────────────────────────┐
-   │        Backend valida los datos recibidos            │
-   │     (campos obligatorios, formatos correctos)        │
+   │        La ruta valida los campos obligatorios        │
+   │          y el controlador llama al service           │
    └──────────────────────────────────────────────────────┘
         ↓
    ┌──────────────────────────────────────────────────────┐
-   │   Ejecuta la lógica de negocio en el service         │
-   │     (Calcula edad, verifica existencia, etc.)        │
+   │         El service crea el objeto del modelo         │
+   │      (sus setters validan; la edad se calcula)       │
    └──────────────────────────────────────────────────────┘
         ↓
    ┌──────────────────────────────────────────────────────┐
@@ -226,7 +226,7 @@ CONTRASEÑA: person_123456*
 
 ```bash
 # Desde la raíz del proyecto
-mysql -u root -p < DB_parametrization/DB_relational_model.sql
+mysql -u root -p < parametrization/db_relational_model/DB_relational_model.sql
 
 # Se te pedirá la contraseña de root de MySQL
 # Ingresa la contraseña y presiona Enter
@@ -452,7 +452,7 @@ services:
       MYSQL_PASSWORD: person_123456*
       MYSQL_ROOT_PASSWORD: root
     volumes:
-      - ./DB_parametrization/DB_relational_model.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./parametrization/db_relational_model/DB_relational_model.sql:/docker-entrypoint-initdb.d/init.sql
 
   backend:
     build: ./BACKEND
@@ -649,20 +649,17 @@ personal_management/
 ├── 📄 CLAUDE.md                          (Guía para Claude)
 ├── 📄 notas_implementacion.md            (Notas del desarrollo)
 │
-├── 📁 js_clases/                         (Clases del modelo de dominio)
-│   ├── Usuario.js
-│   ├── Telefono.js
-│   ├── RedSocial.js
-│   ├── PerfilSocial.js
-│   └── index.js
-│
-├── 📁 DB_parametrization/                (Base de datos)
-│   ├── DB_relational_model.sql           (Script de creación)
-│   └── implementation_plan.md            (Plan de implementación)
+├── 📁 parametrization/
+│   ├── db_relational_model/
+│   │   └── DB_relational_model.sql       (Script de creación)
+│   └── js_clases/                        (Clases de referencia del modelo)
 │
 ├── 📁 BACKEND/                           (Servidor API)
 │   ├── src/
+│   │   ├── index.js                      (Punto de entrada: arranca el servidor)
+│   │   │
 │   │   ├── config/                       (Configuración)
+│   │   │   ├── app.js                    (Configuración de Express)
 │   │   │   ├── database.js               (Pool de MySQL)
 │   │   │   └── environment.js            (Variables de entorno)
 │   │   │
@@ -672,13 +669,13 @@ personal_management/
 │   │   │   ├── RedSocial.js
 │   │   │   └── PerfilSocial.js
 │   │   │
-│   │   ├── services/                     (Lógica de negocio y persistencia SQL)
+│   │   ├── services/                     (Clases: lógica de negocio y SQL)
 │   │   │   ├── usuarioService.js
 │   │   │   ├── telefonoService.js
 │   │   │   ├── redSocialService.js
 │   │   │   └── perfilSocialService.js
 │   │   │
-│   │   ├── controllers/                  (Manejadores de rutas)
+│   │   ├── controllers/                  (Funciones async: manejan las rutas)
 │   │   │   ├── usuarioController.js
 │   │   │   ├── telefonoController.js
 │   │   │   ├── redSocialController.js
@@ -695,13 +692,12 @@ personal_management/
 │   │   │   ├── validateInput.js          (Validación de datos)
 │   │   │   └── errorHandler.js           (Manejo de errores)
 │   │   │
-│   │   ├── utils/                        (Utilidades)
-│   │   │   ├── helpers.js                (Funciones auxiliares)
-│   │   │   └── validators.js             (Reglas de validación)
-│   │   │
-│   │   └── app.js                        (Configuración de Express)
+│   │   └── utils/                        (Utilidades)
+│   │       ├── helpers.js                (Funciones auxiliares)
+│   │       ├── sanitizers.js             (Validación usada por los modelos)
+│   │       └── validators.js             (Campos obligatorios en las rutas)
 │   │
-│   ├── server.js                         (Punto de entrada)
+│   ├── tests/                            (Pruebas automatizadas)
 │   ├── package.json                      (Dependencias)
 │   ├── .env                              (Variables de entorno)
 │   ├── .env.example                      (Plantilla de .env)
@@ -737,6 +733,16 @@ personal_management/
         │
         └── main.js                       (Bootstrap)
 ```
+
+### 🧪 Pruebas automatizadas
+
+```bash
+cd BACKEND
+npm test
+```
+
+- `models.test.js` y `services.test.js` no necesitan base de datos.
+- `api.test.js` arranca un servidor MySQL temporal y privado (no toca tu base de datos). Si no encuentra el ejecutable `mysqld`, indícalo con la variable `MYSQLD_PATH`.
 
 ---
 
@@ -1142,7 +1148,7 @@ Deberías ver la interfaz principal con 4 pestañas en el header.
    - **Segundo nombre** (opcional)
    - **Primer apellido** (obligatorio)
    - **Segundo apellido** (opcional)
-   - **Fecha de nacimiento** (obligatorio) - la edad se calcula automáticamente
+   - **Fecha de nacimiento** (obligatorio) - la edad se calcula automáticamente; no puede ser una fecha futura
    - **Ciudad de domicilio** (obligatorio)
 3. Haz clic en **"Crear Usuario"**
 4. Deberías ver una notificación de éxito y el usuario aparecerá en la tabla
@@ -1173,6 +1179,7 @@ Deberías ver la interfaz principal con 4 pestañas en el header.
 
 #### Editar/Eliminar un teléfono
 - Similar a usuarios, usa los botones **"Editar"** o **"Eliminar"** en la tabla
+- Al editar, el usuario dueño del teléfono queda bloqueado: no se puede cambiar
 
 ---
 

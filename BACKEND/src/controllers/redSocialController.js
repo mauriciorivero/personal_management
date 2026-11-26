@@ -1,5 +1,7 @@
 // Controlador de RedSocial.
-const redSocialService = require('../services/redSocialService');
+const RedSocialService = require('../services/redSocialService');
+
+const redSocialService = new RedSocialService();
 
 // GET /api/redes-sociales -> lista el catalogo de redes sociales
 async function listar(req, res, next) {

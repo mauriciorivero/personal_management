@@ -48,8 +48,8 @@ LOG_FORMAT=combined
 # Instalar globalmente (opcional)
 npm install -g nodemon
 
-# O ejecutar con npx
-npx nodemon server.js
+# O usar el script del proyecto
+npm run dev   # nodemon src/index.js
 
 # Reinicia automáticamente cuando detecta cambios
 ```
@@ -67,7 +67,7 @@ FLUSH PRIVILEGES;
 
 # Ejecutar el script de creación
 EXIT;
-mysql -u personal_manager -p personal_management_dev < DB_parametrization/DB_relational_model.sql
+mysql -u personal_manager -p personal_management_dev < parametrization/db_relational_model/DB_relational_model.sql
 ```
 
 ---
@@ -78,7 +78,7 @@ mysql -u personal_manager -p personal_management_dev < DB_parametrization/DB_rel
 
 #### Habilitar logs detallados
 
-En `src/app.js`, agrega:
+En `src/config/app.js`, antes de montar las rutas, agrega:
 
 ```javascript
 // Para ver todas las peticiones
@@ -103,7 +103,7 @@ app.use((req, res, next) => {
 
 ```bash
 # Iniciar con inspector
-node --inspect server.js
+node --inspect src/index.js
 
 # Luego abre: chrome://inspect
 # Verás una sección "Remote Target"
@@ -113,13 +113,17 @@ node --inspect server.js
 #### Debugging de base de datos
 
 ```javascript
-// En cualquier archivo de modelo, agrega console.log:
-async function obtenerTodos() {
-  const sql = 'SELECT * FROM USUARIO';
-  console.log('SQL ejecutando:', sql); // ← Aquí ves la consulta
-  const [filas] = await pool.query(sql);
-  console.log('Filas retornadas:', filas); // ← Aquí ves el resultado
-  return filas;
+// En cualquier método de un service, agrega console.log:
+async listar() {
+  try {
+    console.log('SQL ejecutando:', SQL.listar); // ← Aquí ves la consulta
+    const [filas] = await pool.execute(SQL.listar);
+    console.log('Filas retornadas:', filas); // ← Aquí ves el resultado
+    return filas.map(fila => this.#mapearFila(fila));
+  } catch (error) {
+    registrarError('RedSocialService.listar', error);
+    throw error;
+  }
 }
 ```
 
@@ -205,6 +209,17 @@ Pestañas útiles:
 ---
 
 ## Testing Manual
+
+### Pruebas automatizadas
+
+```bash
+cd BACKEND
+npm test                                                   # todas
+node --test tests/models.test.js                           # un archivo
+node --test --test-name-pattern="29 de febrero" tests/models.test.js  # una prueba
+```
+
+`api.test.js` usa un MySQL temporal propio (variable `MYSQLD_PATH` si no encuentra `mysqld`).
 
 ### Scenario 1: Crear un usuario completo
 
@@ -301,34 +316,34 @@ curl -i -X OPTIONS http://localhost:3000/api/usuarios \
 ✅ **Nombres descriptivos y claros**
 ```javascript
 async function obtenerUsuarioPorId(id) { }
-const usuarioActualizado = { ...usuario, edad: newAge };
+const usuarioConsultado = new Usuario(id);
 ```
 
 ❌ **Nombres cortos o ambiguos**
 ```javascript
 async function get(i) { }
-const u = { ...usuario, a: newAge };
+const u = new Usuario(i);
 ```
 
 ### Comentarios
 
 ✅ **Comentarios que explican el "por qué"**
 ```javascript
-// Recalculamos edad porque la fecha de nacimiento pudo cambiar
-const edad = calcularEdad(datos.fechaNacimiento);
+// Se pide la edad al objeto: nunca se confía en la que envíe el cliente
+const edad = usuario.edad;
 ```
 
 ❌ **Comentarios obvios**
 ```javascript
 // Calcula la edad
-const edad = calcularEdad(datos.fechaNacimiento);
+const edad = usuario.calcularEdad();
 ```
 
 ### Manejo de Errores
 
 ✅ **Errores específicos**
 ```javascript
-if (edad < 0 || edad > 150) {
+if (usuario.edad < 0 || usuario.edad > 150) {
   throw crearError('Edad debe estar entre 0 y 150 años', 400);
 }
 ```
@@ -461,29 +476,17 @@ const [filas] = await pool.query(
 
 #### 2. Validación de entrada
 
+La validación vive en los setters de las clases del modelo (usando `utils/sanitizers.js`), así ningún objeto puede contener datos inválidos:
+
 ```javascript
-// En utils/validators.js
-function validarUsuario(datos) {
-  const errores = [];
-  
-  // Validar tipo
-  if (typeof datos.primerNombre !== 'string') {
-    errores.push('primerNombre debe ser texto');
-  }
-  
-  // Validar largo
-  if (datos.primerNombre.length > 45) {
-    errores.push('primerNombre no puede exceder 45 caracteres');
-  }
-  
-  // Validar formato
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(datos.fechaNacimiento)) {
-    errores.push('fechaNacimiento debe ser YYYY-MM-DD');
-  }
-  
-  return errores;
+// En models/Usuario.js
+set primerNombre(value) {
+  // Rechaza (400) lo que no sea texto, venga vacío o supere 45 caracteres
+  this.#primerNombre = textoRequerido(value, 'primerNombre');
 }
 ```
+
+`utils/validators.js` comprueba además los campos obligatorios en las rutas.
 
 #### 3. Rate Limiting (futuro)
 
@@ -592,7 +595,7 @@ mysql> SELECT * FROM USUARIO LIMIT 1;
 ## Próximos Pasos para Mejorar
 
 ### Corto Plazo
-- [ ] Agregar tests unitarios (Jest)
+- [x] Pruebas unitarias y de integración (`node:test`)
 - [ ] Agregar tests E2E (Cypress)
 - [ ] Mejorar validación en cliente
 - [ ] Agregar paginación

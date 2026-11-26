@@ -54,13 +54,14 @@ Este documento detalla el estado actual del proyecto educativo "Sistema de Gesti
 
 | Capa | Archivos | Estado |
 |------|----------|--------|
-| **Configuración** | database.js, environment.js | ✅ |
+| **Entrada y configuración** | index.js, app.js, database.js, environment.js | ✅ |
 | **Modelos (dominio)** | Usuario.js, Telefono.js, RedSocial.js, PerfilSocial.js | ✅ |
 | **Servicios** | usuarioService.js, telefonoService.js, ... | ✅ |
 | **Controladores** | usuarioController.js, telefonoController.js, ... | ✅ |
 | **Rutas** | usuarioRoutes.js, telefonoRoutes.js, ... | ✅ |
 | **Middleware** | errorHandler.js, validateInput.js | ✅ |
-| **Utils** | helpers.js, validators.js | ✅ |
+| **Utils** | helpers.js, sanitizers.js, validators.js | ✅ |
+| **Pruebas** | models, services y api (`npm test`) | ✅ |
 
 **Endpoints**: 16 endpoints REST totalmente funcionales
 
@@ -147,6 +148,7 @@ Este documento detalla el estado actual del proyecto educativo "Sistema de Gesti
 - ✅ Manejo centralizado de errores
 
 ### Testing
+- ✅ Suite automatizada (`npm test`)
 - ✅ CRUD end-to-end probado
 - ✅ Validación de errores verificada
 - ✅ CORS headers verificados
@@ -203,27 +205,21 @@ personal_management/
 ├── 📄 notas_implementacion.md            # Especificaciones
 ├── .gitignore                            # Exclusiones de Git
 │
-├── 📁 js_clases/                         # Modelo de dominio (leído)
-│   ├── Usuario.js
-│   ├── Telefono.js
-│   ├── RedSocial.js
-│   ├── PerfilSocial.js
-│   └── index.js
-│
-├── 📁 DB_parametrization/                # Base de datos
-│   ├── DB_relational_model.sql           # Schema SQL
-│   └── implementation_plan.md            # Plan de BD
+├── 📁 parametrization/
+│   ├── db_relational_model/
+│   │   └── DB_relational_model.sql       # Schema SQL
+│   └── js_clases/                        # Clases de referencia del modelo
 │
 ├── 📁 BACKEND/                           # API REST (Node.js + Express)
-│   ├── server.js                         # Punto de entrada
 │   ├── package.json                      # Dependencias
 │   ├── .env                              # Variables configuradas
 │   ├── .env.example                      # Plantilla
 │   ├── .gitignore                        # Exclusiones
 │   │
 │   └── src/
-│       ├── app.js                        # Configuración Express
+│       ├── index.js                      # Punto de entrada
 │       ├── config/                       # Configuración
+│       │   ├── app.js                    # Configuración Express
 │       │   ├── database.js               # Pool MySQL
 │       │   └── environment.js            # Variables de entorno
 │       ├── models/                       # Clases del dominio
@@ -252,7 +248,8 @@ personal_management/
 │       │   └── validateInput.js          # Validación
 │       └── utils/                        # Utilidades
 │           ├── helpers.js                # Funciones auxiliares
-│           └── validators.js             # Reglas de validación
+│           ├── sanitizers.js             # Validación usada por los modelos
+│           └── validators.js             # Campos obligatorios en las rutas
 │
 ├── 📁 FRONTEND/                          # Interfaz de usuario (JS vanilla)
 │   ├── index.html                        # Página principal
@@ -432,7 +429,7 @@ Todos los commits siguen **Conventional Commits** con atribución correcta.
 5. Agregar nuevas características
 
 ### Para Mejoras Futuras
-1. Tests automatizados (Jest, Cypress)
+1. Pruebas automatizadas del frontend
 2. Autenticación (JWT)
 3. Paginación
 4. Búsqueda avanzada

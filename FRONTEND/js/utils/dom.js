@@ -10,6 +10,15 @@ function $$(selector, contenedor = document) {
   return Array.from(contenedor.querySelectorAll(selector));
 }
 
+// Selecciona un valor en un <select>; si ya no esta entre las opciones (ej: se edita
+// un registro de un usuario desactivado) agrega la opcion para no perderlo.
+function seleccionarOpcion(select, valor, texto) {
+  if (!Array.from(select.options).some(opcion => opcion.value === String(valor))) {
+    select.add(new Option(texto, valor));
+  }
+  select.value = valor;
+}
+
 // Escapa texto para insertarlo de forma segura dentro de innerHTML
 // (evita inyeccion de HTML/XSS a partir de datos que vienen del backend)
 function escaparHtml(texto) {

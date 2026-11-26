@@ -1,30 +1,39 @@
 // Clase de dominio que representa el perfil de un Usuario en una Red Social especifica.
 // Es la tabla intermedia (N:M) entre USUARIO y RED_SOCIAL, con llave primaria compuesta.
-class PerfilSocial {
-  #redSocial;
-  #usuario;
-  #urlPerfil;
+// Cada setter valida el valor que recibe, asi ningun objeto puede contener datos invalidos.
+const RedSocial = require('./RedSocial');
+const Usuario = require('./Usuario');
+const { textoOpcional, enteroPositivo, exigir } = require('../utils/sanitizers');
 
-  constructor(redSocial, usuario, urlPerfil = null) {
-    this.#redSocial = redSocial;
-    this.#usuario = usuario;
-    this.#urlPerfil = urlPerfil;
+class PerfilSocial {
+  #redSocial = null;
+  #usuario = null;
+  #urlPerfil = null;
+
+  // Un argumento ausente (undefined o null) deja el atributo sin asignar; cualquier
+  // otro valor pasa por su setter y se valida.
+  constructor(redSocial, usuario, urlPerfil) {
+    if (redSocial != null) this.redSocial = redSocial;
+    if (usuario != null) this.usuario = usuario;
+    this.urlPerfil = urlPerfil;
   }
 
   get redSocial() {
     return this.#redSocial;
   }
 
+  // Acepta la RedSocial completa o solo su id
   set redSocial(value) {
-    this.#redSocial = value;
+    this.#redSocial = value instanceof RedSocial ? value : enteroPositivo(value, 'redSocialId');
   }
 
   get usuario() {
     return this.#usuario;
   }
 
+  // Acepta el Usuario completo o solo su id
   set usuario(value) {
-    this.#usuario = value;
+    this.#usuario = value instanceof Usuario ? value : enteroPositivo(value, 'usuarioId');
   }
 
   get urlPerfil() {
@@ -32,7 +41,18 @@ class PerfilSocial {
   }
 
   set urlPerfil(value) {
-    this.#urlPerfil = value;
+    this.#urlPerfil = textoOpcional(value, 'urlPerfil');
+  }
+
+  // Lanza 400 si falta alguna de las dos partes de la llave compuesta
+  validarIdentificador() {
+    exigir(this.#redSocial, 'redSocialId');
+    exigir(this.#usuario, 'usuarioId');
+  }
+
+  // Lanza 400 si no se indico el usuario
+  validarUsuario() {
+    exigir(this.#usuario, 'usuarioId');
   }
 
   // Convierte la instancia en un objeto plano listo para responder como JSON en la API.
