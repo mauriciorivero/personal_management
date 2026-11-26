@@ -666,18 +666,13 @@ personal_management/
 │   │   │   ├── database.js               (Pool de MySQL)
 │   │   │   └── environment.js            (Variables de entorno)
 │   │   │
-│   │   ├── models/                       (Capa de datos - DAO)
-│   │   │   ├── entities/                 (Clases del dominio)
-│   │   │   │   ├── Usuario.js
-│   │   │   │   ├── Telefono.js
-│   │   │   │   ├── RedSocial.js
-│   │   │   │   └── PerfilSocial.js
-│   │   │   ├── usuarioModel.js
-│   │   │   ├── telefonoModel.js
-│   │   │   ├── redSocialModel.js
-│   │   │   └── perfilSocialModel.js
+│   │   ├── models/                       (Clases del dominio)
+│   │   │   ├── Usuario.js
+│   │   │   ├── Telefono.js
+│   │   │   ├── RedSocial.js
+│   │   │   └── PerfilSocial.js
 │   │   │
-│   │   ├── services/                     (Lógica de negocio)
+│   │   ├── services/                     (Lógica de negocio y persistencia SQL)
 │   │   │   ├── usuarioService.js
 │   │   │   ├── telefonoService.js
 │   │   │   ├── redSocialService.js

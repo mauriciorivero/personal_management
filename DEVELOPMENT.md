@@ -359,11 +359,13 @@ ALTER TABLE TELEFONO ADD INDEX idx_usuario_id (USUARIO_id);
 
 ❌ **Problema: 1 + N queries**
 ```javascript
-// Carga usuario (1 query)
-const usuario = await usuarioModel.obtenerPorId(1);
+// Carga la lista de usuarios (1 query)
+const usuarios = await usuarioService.listar();
 
-// Luego carga sus teléfonos (N queries, una por cada usuario)
-const telefonos = await telefonoModel.obtenerPorUsuario(usuario.id);
+// Luego carga los teléfonos de cada uno (N queries, una por cada usuario)
+for (const usuario of usuarios) {
+  const telefonos = await telefonoService.listarPorUsuario(usuario.id);
+}
 ```
 
 ✅ **Solución: JOIN o batch loading**

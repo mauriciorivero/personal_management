@@ -146,8 +146,11 @@ async function crearUsuario(datos) {
   if (errores.length > 0) {
     throw crearError('Datos inválidos', 400);
   }
-  const id = await usuarioModel.crear(datos);
-  return obtenerDetalle(id);
+  const usuario = new Usuario(null, datos.primerNombre, datos.segundoNombre, datos.primerApellido,
+    datos.segundoApellido, datos.fechaNacimiento, null, datos.ciudadDomicilio, 1);
+  usuario.edad = calcularEdad(usuario.fechaNacimiento);
+  usuario.id = await insertar(usuario); // el SQL lee los atributos con los getters
+  return obtenerDetalle(usuario.id);
 }
 
 // ❌ MALO: Nombres cortos, lógica compleja
@@ -176,8 +179,8 @@ const edad = calcularEdad(datos.fechaNacimiento);
 ```
 BACKEND/src/
 ├── config/        # Configuración centralizada
-├── models/        # DAO (Data Access Object)
-├── services/      # Lógica de negocio
+├── models/        # Clases de dominio (Usuario, Telefono, ...)
+├── services/      # Lógica de negocio y persistencia (SQL)
 ├── controllers/   # Manejadores HTTP
 ├── routes/        # Definición de endpoints
 ├── middleware/    # CORS, validación, errores

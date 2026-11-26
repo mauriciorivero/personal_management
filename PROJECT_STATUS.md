@@ -55,7 +55,7 @@ Este documento detalla el estado actual del proyecto educativo "Sistema de Gesti
 | Capa | Archivos | Estado |
 |------|----------|--------|
 | **Configuración** | database.js, environment.js | ✅ |
-| **Modelos (DAO)** | usuarioModel.js, telefonoModel.js, ... | ✅ |
+| **Modelos (dominio)** | Usuario.js, Telefono.js, RedSocial.js, PerfilSocial.js | ✅ |
 | **Servicios** | usuarioService.js, telefonoService.js, ... | ✅ |
 | **Controladores** | usuarioController.js, telefonoController.js, ... | ✅ |
 | **Rutas** | usuarioRoutes.js, telefonoRoutes.js, ... | ✅ |
@@ -226,13 +226,12 @@ personal_management/
 │       ├── config/                       # Configuración
 │       │   ├── database.js               # Pool MySQL
 │       │   └── environment.js            # Variables de entorno
-│       ├── models/                       # DAO (acceso a datos)
-│       │   ├── entities/                 # Clases del dominio
-│       │   ├── usuarioModel.js
-│       │   ├── telefonoModel.js
-│       │   ├── redSocialModel.js
-│       │   └── perfilSocialModel.js
-│       ├── services/                     # Lógica de negocio
+│       ├── models/                       # Clases del dominio
+│       │   ├── Usuario.js
+│       │   ├── Telefono.js
+│       │   ├── RedSocial.js
+│       │   └── PerfilSocial.js
+│       ├── services/                     # Lógica de negocio y persistencia (SQL)
 │       │   ├── usuarioService.js
 │       │   ├── telefonoService.js
 │       │   ├── redSocialService.js

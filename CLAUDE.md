@@ -47,11 +47,11 @@ src/
 │   ├── socialNetworkRoutes.js
 │   ├── socialProfileRoutes.js
 │   └── index.js         # Aggregates all routes
-├── models/              # Database models/DAO layer
+├── models/              # Domain classes only (Usuario, Telefono, RedSocial, PerfilSocial)
 ├── middleware/          # Custom middleware
 │   ├── errorHandler.js
 │   └── cors.js          # CORS configuration
-├── services/            # Business logic
+├── services/            # Business logic + persistence (SQL) over the models
 ├── config/              # Configuration
 │   ├── database.js      # MySQL connection
 │   └── environment.js
@@ -239,7 +239,7 @@ exports.createUser = async (req, res) => {
 ```
 
 ### Database Access Pattern
-Use the `models/` layer for all database queries. Return domain objects from services.
+`models/` holds only the domain classes (no SQL). Services run all database queries and must never store raw request data. Required flow: sanitize every external value with `utils/sanitizers.js` (types, lengths, ranges; throws 400), build the object with its constructor (or update a loaded one through its setters), apply business rules on it, and read its attributes through getters to build the SQL parameters. Keep each service's SQL as static strings in its `SQL` constant and run it with `pool.execute` (prepared statements), never `pool.query` and never string-interpolating values. Services return domain objects.
 
 ### Error Handling
 Implement consistent error responses:
